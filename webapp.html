@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One-Octave Keyboard | Martin Wicker</title>
+    <!-- Styles, HTML, and JavaScript are all in this one file -->
+    <style>
+        body {
+            margin: 0;
+            background-color: #f7f3ea;
+            color: #2b2622;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.5;
+        }
+
+        h1,
+        h2 {
+            font-family: Georgia, "Times New Roman", serif;
+            font-weight: normal;
+            color: #6b2e2e;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            margin: 0.25em 0;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin: 0 0 0.75rem;
+        }
+
+        a {
+            color: #6b2e2e;
+        }
+
+        .page {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 3rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .back {
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .intro,
+        .help,
+        .score {
+            color: #5a524a;
+        }
+
+        .intro {
+            margin: 0;
+        }
+
+        .help {
+            font-size: 0.9rem;
+        }
+
+        /* Buttons */
+        button {
+            font: inherit;
+            font-size: 0.95rem;
+            padding: 0.45rem 0.9rem;
+            border: 1px solid #6b2e2e;
+            border-radius: 4px;
+            background: #fffdf8;
+            color: #6b2e2e;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #f1e6dc;
+        }
+
+        button.on,
+        button.primary {
+            background: #6b2e2e;
+            color: #fffdf8;
+        }
+
+        button.on:hover,
+        button.primary:hover {
+            background: #57241f;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        /* Piano */
+        .piano {
+            position: relative;
+            height: 220px;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .white-keys {
+            display: flex;
+            height: 100%;
+        }
+
+        .key {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 0.6rem;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        .white {
+            flex: 1;
+            background: #fffdf8;
+            border: 1px solid #2b2622;
+            border-radius: 0 0 6px 6px;
+            color: #5a524a;
+        }
+
+        .white + .white {
+            border-left: none;
+        }
+
+        .black {
+            position: absolute;
+            top: 0;
+            width: 7.5%;
+            height: 60%;
+            background: #1d1a17;
+            border-radius: 0 0 4px 4px;
+            color: #d8cfbf;
+            z-index: 1;
+        }
+
+        .key .name {
+            font-size: 0.75rem;
+        }
+
+        .key .letter {
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .white.active { background: #e9cfc3; }
+        .black.active { background: #6b2e2e; }
+        .white.reveal { background: #f0d98c; }
+        .black.reveal { background: #a07a1f; }
+
+        /* Chord readout and ear-training panels */
+        .readout,
+        .trainer {
+            background: #fffdf8;
+            border: 1px solid #d8cfbf;
+            border-radius: 6px;
+        }
+
+        .readout {
+            margin: 1.25rem 0 2rem;
+            padding: 1rem;
+            min-height: 5.5rem;
+            text-align: center;
+        }
+
+        .readout .symbol {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 2rem;
+            color: #6b2e2e;
+        }
+
+        .trainer {
+            padding: 1.25rem;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .score {
+            margin-left: auto;
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+        }
+
+        .answers button:disabled {
+            opacity: 1;
+        }
+
+        .answers button:disabled:not(.correct):not(.wrong) {
+            opacity: 0.5;
+        }
+
+        .answers button.correct {
+            background: #3f6b4a;
+            border-color: #3f6b4a;
+            color: #fff;
+        }
+
+        .answers button.wrong {
+            background: #9b3b3b;
+            border-color: #9b3b3b;
+            color: #fff;
+        }
+
+        .feedback {
+            min-height: 1.5em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+
+        <div class="header">
+            <a class="back" href="fromscratch.html">Back to Classical Piano</a>
+            <h1>One-Octave Keyboard</h1>
+            <p class="intro">Click the keys or use your computer keyboard. Hold several notes to see the chord name.</p>
+        </div>
+
+        <div class="controls">
+            <div>
+                <button id="holdBtn" aria-pressed="false">Hold: off</button>
+                <button id="clearBtn">Clear</button>
+            </div>
+            <span class="help">Keys: A S D F G H J K (white), W E T Y U (black)</span>
+        </div>
+
+        <div class="piano" id="piano">
+            <div class="white-keys" id="whiteKeys"></div>
+        </div>
+
+        <div class="readout" aria-live="polite">
+            <div class="symbol" id="chordSymbol">–</div>
+            <div id="chordDetail">Play some notes</div>
+        </div>
+
+        <div class="trainer">
+            <h2>Ear Training</h2>
+            <div class="row">
+                <button id="modeIntervals" class="on">Intervals</button>
+                <button id="modeChords">Chords</button>
+                <span class="score" id="score">Score: 0 / 0 · Streak: 0</span>
+            </div>
+            <div class="row">
+                <button id="newBtn" class="primary">New question</button>
+                <button id="replayBtn" disabled>Replay</button>
+            </div>
+            <div class="answers" id="answers"></div>
+            <div class="feedback" id="feedback">Press "New question" to hear something.</div>
+        </div>
+
+    </div>
+
+    <script>
+        // ---------- Music data ----------
+        // Notes are MIDI numbers: 60 = middle C (C4), 72 = the C an octave above (C5)
+        const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+        // Physical key position (e.code) -> note, laid out like a piano
+        const KEYMAP = {
+            KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyF: 65, KeyT: 66,
+            KeyG: 67, KeyY: 68, KeyH: 69, KeyU: 70, KeyJ: 71, KeyK: 72
+        };
+        const LETTER = {};
+        for (const [code, m] of Object.entries(KEYMAP)) LETTER[m] = code.slice(3); // "KeyA" -> "A"
+
+        // Index = distance in semitones
+        const INTERVALS = ['Unison', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone',
+            'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave'];
+
+        // Chord types: semitones above the root
+        const CHORDS = [
+            { steps: [0, 4, 7], suffix: '', name: 'major' },
+            { steps: [0, 3, 7], suffix: 'm', name: 'minor' },
+            { steps: [0, 3, 6], suffix: '°', name: 'diminished' },
+            { steps: [0, 4, 8], suffix: '+', name: 'augmented' },
+            { steps: [0, 2, 7], suffix: 'sus2', name: 'suspended 2nd' },
+            { steps: [0, 5, 7], suffix: 'sus4', name: 'suspended 4th' },
+            { steps: [0, 4, 7, 9], suffix: '6', name: 'major 6th' },
+            { steps: [0, 4, 7, 11], suffix: 'maj7', name: 'major 7th' },
+            { steps: [0, 4, 7, 10], suffix: '7', name: 'dominant 7th' },
+            { steps: [0, 3, 7, 10], suffix: 'm7', name: 'minor 7th' },
+            { steps: [0, 3, 6, 10], suffix: 'm7♭5', name: 'half-diminished 7th' },
+            { steps: [0, 3, 6, 9], suffix: '°7', name: 'diminished 7th' }
+        ];
+        const TRAINER_CHORDS = CHORDS.slice(0, 4); // major, minor, diminished, augmented
+
+        const noteName = m => NAMES[m % 12];
+        const freq = m => 440 * Math.pow(2, (m - 69) / 12); // equal temperament from A4 = 440 Hz
+
+        // ---------- Sound ----------
+        let ctx = null;
+        let master = null;
+
+        // Browsers only allow audio after a click or key press, so create it on first use
+        function audio() {
+            if (!ctx) {
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+                master = ctx.createGain();
+                master.gain.value = 0.5; // headroom so chords don't distort
+                master.connect(ctx.destination);
+            }
+            if (ctx.state === 'suspended') ctx.resume();
+            return ctx;
+        }
+
+        // Starts a note (now, or at a scheduled time) and returns a function that releases it
+        function startVoice(m, when) {
+            const ac = audio();
+            const t = when ?? ac.currentTime;
+
+            const volume = ac.createGain();
+            volume.gain.setValueAtTime(0, t);
+            volume.gain.linearRampToValueAtTime(0.25, t + 0.01); // quick attack, like a hammer strike
+            volume.gain.setTargetAtTime(0, t + 0.01, 1.0);       // slow natural decay while held
+            volume.connect(master);
+
+            // A triangle wave plus a quiet overtone an octave up sounds rounder than one pure tone
+            const fundamental = ac.createOscillator();
+            fundamental.type = 'triangle';
+            fundamental.frequency.value = freq(m);
+            fundamental.connect(volume);
+
+            const overtone = ac.createOscillator();
+            overtone.type = 'sine';
+            overtone.frequency.value = freq(m) * 2;
+            const overtoneVolume = ac.createGain();
+            overtoneVolume.gain.value = 0.3;
+            overtone.connect(overtoneVolume).connect(volume);
+
+            fundamental.start(t);
+            overtone.start(t);
+
+            return function release(at) {
+                const r = at ?? ac.currentTime;
+                volume.gain.cancelScheduledValues(r);
+                volume.gain.setTargetAtTime(0, r, 0.08); // fast fade when the key is let go
+                fundamental.stop(r + 0.6);
+                overtone.stop(r + 0.6);
+            };
+        }
+
+        // ---------- Keys being held ----------
+        // A note can be held by the mouse, the computer keyboard, or Hold mode at once;
+        // it stops only when every source has let go
+        const active = new Map(); // note -> { release, sources }
+        const keyEls = {};
+        let holdMode = false;
+
+        function pressNote(m, source) {
+            let note = active.get(m);
+            if (!note) {
+                note = { release: startVoice(m), sources: new Set() };
+                active.set(m, note);
+                keyEls[m].classList.add('active');
+            }
+            note.sources.add(source);
+            updateReadout();
+        }
+
+        function releaseNote(m, source) {
+            const note = active.get(m);
+            if (!note) return;
+            note.sources.delete(source);
+            if (note.sources.size === 0) {
+                note.release();
+                active.delete(m);
+                keyEls[m].classList.remove('active');
+            }
+            updateReadout();
+        }
+
+        // ---------- Build the keyboard ----------
+        const WHITE = [60, 62, 64, 65, 67, 69, 71, 72];
+        const BLACK = [[61, 0], [63, 1], [66, 3], [68, 4], [70, 5]]; // [note, white key it sits after]
+
+        function makeKey(m, type) {
+            const el = document.createElement('div');
+            el.className = 'key ' + type;
+            el.innerHTML = `<span class="name">${noteName(m)}</span><span class="letter">${LETTER[m]}</span>`;
+
+            el.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                if (holdMode) {
+                    // In Hold mode a click toggles the note on or off
+                    if (active.get(m)?.sources.has('hold')) releaseNote(m, 'hold');
+                    else pressNote(m, 'hold');
+                } else {
+                    pressNote(m, 'mouse');
+                }
+            });
+            const letGo = () => releaseNote(m, 'mouse');
+            el.addEventListener('pointerup', letGo);
+            el.addEventListener('pointerleave', letGo);
+            el.addEventListener('pointercancel', letGo);
+
+            keyEls[m] = el;
+            return el;
+        }
+
+        const piano = document.getElementById('piano');
+        const whiteKeys = document.getElementById('whiteKeys');
+        WHITE.forEach(m => whiteKeys.appendChild(makeKey(m, 'white')));
+        BLACK.forEach(([m, after]) => {
+            const el = makeKey(m, 'black');
+            // Each white key is 12.5% wide; center the black key on the line after its white key
+            el.style.left = `calc(${(after + 1) * 12.5}% - 3.75%)`;
+            piano.appendChild(el);
+        });
+
+        // ---------- Computer keyboard ----------
+        document.addEventListener('keydown', e => {
+            const m = KEYMAP[e.code];
+            if (m === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+            e.preventDefault();
+            if (!e.repeat) pressNote(m, 'kbd'); // ignore auto-repeat while a key is held
+        });
+
+        document.addEventListener('keyup', e => {
+            const m = KEYMAP[e.code];
+            if (m !== undefined) releaseNote(m, 'kbd');
+        });
+
+        // If the window loses focus mid-press, the keyup never arrives; let go of everything
+        window.addEventListener('blur', () => {
+            for (const m of [...active.keys()]) {
+                releaseNote(m, 'kbd');
+                releaseNote(m, 'mouse');
+            }
+        });
+
+        // ---------- Hold mode ----------
+        const holdBtn = document.getElementById('holdBtn');
+
+        function clearHeld() {
+            for (const m of [...active.keys()]) releaseNote(m, 'hold');
+        }
+
+        holdBtn.addEventListener('click', () => {
+            holdMode = !holdMode;
+            holdBtn.textContent = 'Hold: ' + (holdMode ? 'on' : 'off');
+            holdBtn.classList.toggle('on', holdMode);
+            holdBtn.setAttribute('aria-pressed', holdMode);
+            if (!holdMode) clearHeld();
+        });
+        document.getElementById('clearBtn').addEventListener('click', clearHeld);
+
+        // ---------- Chord detection ----------
+        function identifyChord(notes) {
+            const bass = notes[0] % 12;
+            const pcs = [...new Set(notes.map(m => m % 12))]; // note letters, octaves ignored
+            const matches = [];
+
+            // Try each note as the root and compare the spacing against the chord table
+            for (const root of pcs) {
+                const steps = pcs.map(p => (p - root + 12) % 12).sort((a, b) => a - b);
+                const type = CHORDS.find(c =>
+                    c.steps.length === steps.length && c.steps.every((s, i) => s === steps[i]));
+                if (type) matches.push({ root, type });
+            }
+            if (matches.length === 0) return null;
+
+            // Same notes can have two names (C6 = Am7); prefer the one whose root is the lowest note
+            const best = matches.find(x => x.root === bass) || matches[0];
+            const rootName = NAMES[best.root];
+            const inverted = best.root !== bass;
+            return {
+                symbol: rootName + best.type.suffix + (inverted ? '/' + NAMES[bass] : ''),
+                name: rootName + ' ' + best.type.name + (inverted ? ', ' + NAMES[bass] + ' in the bass' : '')
+            };
+        }
+
+        const chordSymbol = document.getElementById('chordSymbol');
+        const chordDetail = document.getElementById('chordDetail');
+
+        function showReadout(symbol, detail) {
+            chordSymbol.textContent = symbol;
+            chordDetail.textContent = detail;
+        }
+
+        function updateReadout() {
+            const notes = [...active.keys()].sort((a, b) => a - b);
+            const pcs = [...new Set(notes.map(m => m % 12))];
+            const list = notes.map(noteName).join(' – ');
+
+            if (notes.length === 0) {
+                showReadout('–', 'Play some notes');
+            } else if (pcs.length === 1) {
+                showReadout(noteName(notes[0]), notes.length > 1 ? 'Octave' : 'Single note');
+            } else if (notes.length === 2) {
+                showReadout(INTERVALS[notes[1] - notes[0]], list);
+            } else if (pcs.length === 2) {
+                // Three notes but only two letters (e.g. C–G–C): name the interval above the bass
+                const other = pcs.find(p => p !== notes[0] % 12);
+                showReadout(INTERVALS[(other - notes[0] % 12 + 12) % 12], list);
+            } else {
+                const chord = identifyChord(notes);
+                if (chord) showReadout(chord.symbol, chord.name + ' · ' + list);
+                else showReadout('No match', list);
+            }
+        }
+
+        // ---------- Ear training ----------
+        const answersEl = document.getElementById('answers');
+        const feedbackEl = document.getElementById('feedback');
+        const scoreEl = document.getElementById('score');
+        const replayBtn = document.getElementById('replayBtn');
+        const modeIntervalsBtn = document.getElementById('modeIntervals');
+        const modeChordsBtn = document.getElementById('modeChords');
+
+        let mode = 'intervals';
+        let question = null;
+        let answered = false;
+        let score = 0, total = 0, streak = 0;
+
+        const capitalize = s => s[0].toUpperCase() + s.slice(1);
+        const randomInt = n => Math.floor(Math.random() * n); // 0 to n-1
+
+        function buildAnswers() {
+            answersEl.innerHTML = '';
+            const labels = mode === 'intervals'
+                ? INTERVALS.slice(1) // Minor 2nd through Octave
+                : TRAINER_CHORDS.map(c => capitalize(c.name));
+            labels.forEach((label, i) => {
+                const b = document.createElement('button');
+                b.textContent = label;
+                b.disabled = !question || answered;
+                b.addEventListener('click', () => answer(i, b));
+                answersEl.appendChild(b);
+            });
+        }
+
+        function setMode(newMode) {
+            mode = newMode;
+            modeIntervalsBtn.classList.toggle('on', mode === 'intervals');
+            modeChordsBtn.classList.toggle('on', mode === 'chords');
+            question = null;
+            replayBtn.disabled = true;
+            clearReveal();
+            buildAnswers();
+            feedbackEl.textContent = 'Press "New question" to hear something.';
+        }
+
+        function newQuestion() {
+            clearReveal();
+            if (mode === 'intervals') {
+                const semis = 1 + randomInt(12);           // Minor 2nd (1) to Octave (12)
+                const root = 60 + randomInt(13 - semis);   // keep the top note on the keyboard
+                question = {
+                    kind: 'interval',
+                    notes: [root, root + semis],
+                    answer: semis - 1,
+                    label: `${INTERVALS[semis]}, ${noteName(root)} to ${noteName(root + semis)}`
+                };
+            } else {
+                const i = randomInt(TRAINER_CHORDS.length);
+                const steps = TRAINER_CHORDS[i].steps;
+                const root = 60 + randomInt(13 - steps[steps.length - 1]);
+                question = {
+                    kind: 'chord',
+                    notes: steps.map(s => root + s),
+                    answer: i,
+                    label: `${noteName(root)} ${TRAINER_CHORDS[i].name}`
+                };
+            }
+            answered = false;
+            replayBtn.disabled = false;
+            buildAnswers();
+            feedbackEl.textContent = 'Listen, then choose your answer.';
+            playQuestion();
+        }
+
+        function playQuestion() {
+            if (!question) return;
+            const t = audio().currentTime + 0.05;
+            if (question.kind === 'interval') {
+                // One note, then the other
+                question.notes.forEach((m, i) => {
+                    const start = t + i * 0.7;
+                    startVoice(m, start)(start + 0.9);
+                });
+            } else {
+                // All together, then one at a time from the bottom
+                question.notes.forEach(m => startVoice(m, t)(t + 1.2));
+                question.notes.forEach((m, i) => {
+                    const start = t + 1.5 + i * 0.4;
+                    startVoice(m, start)(start + 0.6);
+                });
+            }
+        }
+
+        function answer(i, btn) {
+            if (!question || answered) return;
+            answered = true;
+            total++;
+            const right = i === question.answer;
+            if (right) { score++; streak++; } else { streak = 0; }
+
+            [...answersEl.children].forEach((b, j) => {
+                b.disabled = true;
+                if (j === question.answer) b.classList.add('correct');
+            });
+            if (!right) btn.classList.add('wrong');
+
+            feedbackEl.textContent = right
+                ? `Correct: ${question.label}.`
+                : `Not quite. The answer was ${question.label}.`;
+            scoreEl.textContent = `Score: ${score} / ${total} · Streak: ${streak}`;
+            reveal(question.notes); // show the answer on the keyboard
+        }
+
+        function reveal(notes) {
+            notes.forEach(m => keyEls[m].classList.add('reveal'));
+        }
+
+        function clearReveal() {
+            Object.values(keyEls).forEach(el => el.classList.remove('reveal'));
+        }
+
+        modeIntervalsBtn.addEventListener('click', () => setMode('intervals'));
+        modeChordsBtn.addEventListener('click', () => setMode('chords'));
+        document.getElementById('newBtn').addEventListener('click', newQuestion);
+        replayBtn.addEventListener('click', playQuestion);
+
+        buildAnswers();
+    </script>
+</body>
+</html>
